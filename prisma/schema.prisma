@@ -1,0 +1,181 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHTLY_ACTIVE
+  MODERATELY_ACTIVE
+  VERY_ACTIVE
+  EXTRA_ACTIVE
+}
+
+enum GoalType {
+  WEIGHT
+  CALORIES
+  PROTEIN
+  CARBS
+  FAT
+  WATER
+}
+
+enum NotificationType {
+  DAILY_REMINDER
+  MEAL_REMINDER
+  WATER_REMINDER
+  GOAL_ACHIEVED
+}
+
+model User {
+  id            String          @id @default(cuid())
+  name          String?
+  email         String          @unique
+  password      String // Hashed password
+  image         String? // Profile avatar path
+  role          Role            @default(USER)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  profile       Profile?
+  mealLogs      MealLog[]
+  waterLogs     WaterLog[]
+  goals         Goal[]
+  weightLogs    WeightLog[]
+  favorites     FavoriteRecipe[]
+  searchHistory SearchHistory[]
+  notifications Notification[]
+}
+
+model Profile {
+  id                 String        @id @default(cuid())
+  userId             String        @unique
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gender             String?       // "male" | "female" | "other"
+  age                Int?
+  height             Float?        // in cm
+  currentWeight      Float?        // in kg
+  targetWeight       Float?        // in kg
+  activityLevel      ActivityLevel @default(SEDENTARY)
+  dailyCaloriesGoal  Int           @default(2000)
+  dailyProteinGoal   Int           @default(130)  // in grams
+  dailyCarbsGoal     Int           @default(250)  // in grams
+  dailyFatGoal       Int           @default(70)   // in grams
+  dailyWaterGoal     Int           @default(2500) // in ml
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+}
+
+model Recipe {
+  id            String           @id @default(cuid())
+  edamamId      String           @unique // URI or ID hash from Edamam
+  label         String
+  image         String?
+  url           String?
+  calories      Float
+  protein       Float
+  fat           Float
+  carbs         Float
+  fiber         Float?
+  sugar         Float?
+  sodium        Float?
+  ingredients   Json             // Array of ingredients string
+  healthLabels  Json             // Changed from String[] to Json for SQLite
+  cuisineType   Json             // Changed from String[] to Json for SQLite
+  mealType      Json             // Changed from String[] to Json for SQLite
+  totalTime     Float?           // in minutes
+  createdAt     DateTime         @default(now())
+  favorites     FavoriteRecipe[]
+}
+
+model FavoriteRecipe {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, recipeId])
+}
+
+model MealLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  mealType  MealType
+  quantity  Float    @default(1) // portion or serving multiplier
+  calories  Float
+  protein   Float
+  fat       Float
+  carbs     Float
+  notes     String?
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model WaterLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Float    // in ml
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+}
+
+model Goal {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         GoalType
+  targetValue  Float
+  currentValue Float     @default(0)
+  startDate    DateTime  @default(now())
+  endDate      DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model WeightLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weight    Float    // in kg
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+}
+
+model SearchHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  query     String
+  timestamp DateTime @default(now())
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String
+  type      NotificationType
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+}
